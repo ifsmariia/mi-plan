@@ -829,20 +829,20 @@ function obFinish() {
 function readPhoto(file, mx = 900) {
  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const sc = Math.min(1, mx / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * sc | 0; c.height = img.height * sc | 0; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', .82)); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
 }
-function paginaSheet() {
- const ini0 = S.album[0], vacia = ini0 && !ini0.foto && !Object.keys(ini0.med || {}).length, first = !S.album.length || vacia, ult = vacia ? {} : S.album[S.album.length - 1]?.med || {};
- let foto = null;
- sheet(`${X}<div class="phd" style="grid-template-columns:62px minmax(0,1fr)">${MS.pollita('foto')}<div><h2>${first ? 'Página de inicio' : 'Página de ' + MESES[new Date().getMonth()]}</h2><p>Foto y medidas del mes, para tu álbum.</p></div></div>
- <div class="scroll"><div class="photo-in" style="margin-top:10px"><div class="frame"><div id="pgPic">${MS.pollita('foto')}</div></div>
+function paginaSheet(idx) {
+ const ini0 = S.album[0], vacia = ini0 && !ini0.foto && !Object.keys(ini0.med || {}).length, edit = idx != null ? S.album[idx] : vacia ? ini0 : null, first = !S.album.length || idx === 0 || (idx == null && vacia), ult = edit ? {} : S.album[S.album.length - 1]?.med || {};
+ let foto = edit?.foto || null;
+ sheet(`${X}<div class="phd" style="grid-template-columns:62px minmax(0,1fr)">${MS.pollita('foto')}<div><h2>${edit ? esc(edit.titulo) : first ? 'Página de inicio' : 'Página de ' + MESES[new Date().getMonth()]}</h2><p>${edit ? 'Pon o corrige tu foto y tus medidas.' : 'Foto y medidas del mes, para tu álbum.'}</p></div></div>
+ <div class="scroll"><div class="photo-in" style="margin-top:10px"><div class="frame"><div id="pgPic">${foto ? `<img class="real" src="${foto}" alt="">` : MS.pollita('foto')}</div></div>
  <label class="btn pri filebtn" style="min-height:50px;margin-top:8px"><img src="img/camera.png" alt="">Tomar o elegir foto<input type="file" accept="image/*" id="pgFile"></label></div>
- ${['cintura', 'cadera', 'muslo', 'brazo'].map(k => `<div class="fld"><span>${k[0].toUpperCase() + k.slice(1)} (cm)${ult[k] ? `<br><span class="small">antes: ${ult[k]}</span>` : ''}</span><input id="pg-${k}" inputmode="decimal" placeholder="cm"></div>`).join('')}
- <div class="fld"><span>Peso (opcional)</span><input id="pg-peso" inputmode="decimal" placeholder="kg"></div></div>
+ ${['cintura', 'cadera', 'muslo', 'brazo'].map(k => `<div class="fld"><span>${k[0].toUpperCase() + k.slice(1)} (cm)${ult[k] ? `<br><span class="small">antes: ${ult[k]}</span>` : ''}</span><input id="pg-${k}" inputmode="decimal" placeholder="cm" value="${edit?.med?.[k] || ''}"></div>`).join('')}
+ <div class="fld"><span>Peso (opcional)</span><input id="pg-peso" inputmode="decimal" placeholder="kg" value="${edit?.peso || ''}"></div></div>
  <button class="btn pri" data-a="pgSave" style="width:100%;margin-top:8px;min-height:50px">Guardar en mi álbum</button>`);
  $('#pgFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { foto = await readPhoto(f); $('#pgPic').innerHTML = `<img class="real" src="${foto}" alt="">`; sfx('sparkle'); } catch (er) { toast('No pude leer esa foto ♡'); } };
  A.pgSave = () => { const med = {}; ['cintura', 'cadera', 'muslo', 'brazo'].forEach(k => { const x = +String($('#pg-' + k).value).replace(',', '.'); if (x) med[k] = x; }); const peso = +String($('#pg-peso').value).replace(',', '.') || null;
   const mes = dkey().slice(0, 7); const pag = {mes, titulo: (first ? 'Inicio · ' : '') + MESES[new Date().getMonth()][0].toUpperCase() + MESES[new Date().getMonth()].slice(1) + ' ' + new Date().getFullYear(), foto, med, peso};
   if (first) pag.titulo = 'Inicio · ' + MESES[new Date().getMonth()];
-  if (vacia) { pag.peso = peso || ini0.peso; S.album[0] = pag; } else S.album.push(pag); if (peso) S.perfil.peso = peso; save(); closeSheet(); renderProgreso(); enter($('#v-progreso')); confetti(innerWidth / 2, innerHeight / 2, 60, true); sfx('chime'); toast('¡Nueva página en tu álbum! Mira lo lejos que vas ♡'); };
+  if (edit) { Object.assign(edit, {foto, med, peso: peso || edit.peso}); } else S.album.push(pag); if (peso) S.perfil.peso = peso; save(); closeSheet(); renderProgreso(); enter($('#v-progreso')); confetti(innerWidth / 2, innerHeight / 2, 60, true); sfx('chime'); toast('¡Nueva página en tu álbum! Mira lo lejos que vas ♡'); };
 }
 function chequeoSheet() {
  const c = {dolor: 0, pesadez: 0, antojos: 0, energia: 5, sueno: 5};
@@ -1113,9 +1113,9 @@ const A = {
  dia: b => { S.entDia = b.dataset.k; sfx('rip'); renderEntreno(); enter($('#v-entreno')); },
  exDone: b => { const k = b.dataset.k; S.exDone[k] = !S.exDone[k]; b.classList.toggle('on', S.exDone[k]); sfx(S.exDone[k] ? 'pop' : 'tick'); save(); if (S.exDone[k]) { const [x, y] = centerOf(b); confetti(x, y, 10); } },
  inf: b => { S.informe[b.dataset.k] = b.dataset.v; save(); sfx('tick'); renderEntreno(); if (b.dataset.v === 'facil') toast('¡Eso! La próxima vez súbele 2,5–5 kg (o una placa) ♡'); },
- verFoto: b => { const a = S.album[+b.dataset.i]; sheet(`${X}<div class="scroll"><div class="photo" style="rotate:0deg;--c:var(--lila);margin:24px 8px 8px"><div class="pic" style="aspect-ratio:auto;min-height:280px">${a.foto ? `<img class="real" src="${a.foto}" alt="">` : MS.pollita('foto')}</div><h4 style="font-size:24px">${esc(a.titulo)}</h4></div>
+ verFoto: b => { const a = S.album[+b.dataset.i]; sheet(`${X}<button class="btn pri" data-a="editPag" data-i="${b.dataset.i}" style="width:100%;margin-top:30px;min-height:48px"><img src="img/pencil.png" alt="">Poner o cambiar foto y medidas</button><div class="scroll"><div class="photo" style="rotate:0deg;--c:var(--lila);margin:24px 8px 8px"><div class="pic" style="aspect-ratio:auto;min-height:280px">${a.foto ? `<img class="real" src="${a.foto}" alt="">` : MS.pollita('foto')}</div><h4 style="font-size:24px">${esc(a.titulo)}</h4></div>
   <table class="tbl"><tbody>${['cintura', 'cadera', 'muslo', 'brazo'].map(k => `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td><td class="n">${a.med?.[k] ? a.med[k] + ' cm' : '—'}</td></tr>`).join('')}${a.peso ? `<tr><td>Peso</td><td class="n">${a.peso} kg</td></tr>` : ''}</tbody></table></div>`); },
- nuevaPag: () => paginaSheet(),
+ nuevaPag: () => paginaSheet(), editPag: b => { closeSheet(); setTimeout(() => paginaSheet(+b.dataset.i), 350); },
  chequeo: () => chequeoSheet(),
  noFruta: b => { const k = b.dataset.k, l = S.perfil.noFrutas; const i = l.indexOf(k); i >= 0 ? l.splice(i, 1) : l.push(k); b.className = l.includes(k) ? 'no' : 'hay'; sfx('tick'); save(); },
  probar: () => { S.snd = true; $('#bSnd').setAttribute('aria-pressed', 'true'); sfx('pop'); setTimeout(() => sfx('sparkle'), 250); setTimeout(() => sfx('chime'), 700); save(); },
@@ -1210,6 +1210,6 @@ setInterval(() => { if (view === 'hoy' && $('#fastBox')) updFast(); }, 60000);
  const qs = new URLSearchParams(location.search), comp = [qs.get('titulo'), qs.get('texto'), qs.get('link')].filter(Boolean).join(' ');
  if (qs.has('foto') && S.onb) { history.replaceState(null, '', location.pathname + '#hoy'); setTimeout(() => fotoSheet(), 700); }
  if (comp && S.onb) { history.replaceState(null, '', location.pathname + '#hoy'); setTimeout(() => { chatOpen(); ask('Tráeme la receta de esto que compartí, con calorías y proteína por porción: ' + comp); }, 900); }
- if ('serviceWorker' in navigator && /github\.io$|^localhost$|^127\./.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+ if ('serviceWorker' in navigator && /github\.io$|^localhost$|^127\./.test(location.hostname)) { const tenia = !!navigator.serviceWorker.controller; let rec = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (tenia && !rec) { rec = true; location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {}); }
 })();
 }
