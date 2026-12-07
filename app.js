@@ -1043,7 +1043,7 @@ const IA_A = {
  iaTest: async () => {
   const st = $('#iaSt'); if (!S.ia.url) { st.textContent = 'Pega primero la dirección de tu IA.'; return; }
   st.textContent = 'Probando…';
-  try { const r = await fetch(S.ia.url, {signal: AbortSignal.timeout(15000)}); const d = await r.json(); if (!d.ok) throw 0; st.innerHTML = `✓ ¡Conectada! Chat: <b>${esc(d.modelos.chat.split('/').pop())}</b> · fotos: <b>${esc(d.modelos.vision.split('/').pop())}</b>${d.gemini ? ' · Gemini con búsqueda en internet ✓' : ''}`; sfx('chime'); }
+  try { const r = await fetch(S.ia.url, {signal: AbortSignal.timeout(15000)}); const d = await r.json(); if (!d.ok) throw 0; st.innerHTML = `✓ ¡Conectada! Chat: <b>${esc(d.modelos.chat.split('/').pop())}</b> · fotos: <b>${esc(d.modelos.vision.split('/').pop())}</b>${d.gemini ? ' · Gemini ✓' : ''}${d.buscador ? ' · búsqueda en internet ✓' : ' · búsqueda en internet: falta la clave de Tavily'}`; sfx('chime'); }
   catch (e) { st.textContent = 'No pude conectarme. Revisa la dirección o el internet.'; }
  },
  iaBuscar: b => { S.ia.buscar = b.checked; save(); },
