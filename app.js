@@ -577,7 +577,7 @@ function renderProgreso() {
  <div><h2 class="rn">Progreso</h2><p>Tu cuerpo cambiando, sin báscula y sin afán.</p></div></div>
  <p class="ghead"><img src="img/framed_picture.png" alt="" class="die">Mi álbum mensual<small>${al.length} ${al.length === 1 ? 'página' : 'páginas'}</small></p>
  <div class="album">${al.map((a, i) => `<button class="photo" data-a="verFoto" data-i="${i}" style="--c:var(${['--lila', '--pink2', '--blue', '--mint'][i % 4]})"><img class="st pin" src="img/${i % 2 ? 'paperclip' : 'pushpin'}.png" alt="" style="--s:30px"><div class="pic">${a.foto ? `<img class="real" src="${a.foto}" alt="Foto de ${esc(a.titulo)}">` : MS.pollita('hola')}</div><h4>${esc(a.titulo)}</h4>${ms(a.med)}</button>`).join('')}
- ${!hayMes ? `<button class="newpic" data-a="nuevaPag"><img src="img/camera.png" alt="" class="die">${al.length ? `Agregar la página de ${MESES[new Date().getMonth()]}` : 'Agregar mi foto y medidas de inicio'}<span class="small">foto + medidas</span></button>` : ''}</div>
+ ${!hayMes || (al[0] && !al[0].foto && !Object.keys(al[0].med || {}).length) ? `<button class="newpic" data-a="nuevaPag"><img src="img/camera.png" alt="" class="die">${al.length && (al[0].foto || Object.keys(al[0].med || {}).length) ? `Agregar la página de ${MESES[new Date().getMonth()]}` : 'Agregar mi foto y medidas de inicio'}<span class="small">foto + medidas</span></button>` : ''}</div>
  ${ini && ult && ini !== ult ? `<div class="card grid" style="--c:var(--paper)"><span class="tape"></span><div class="lbl"><img src="img/sparkles.png" alt="">Lado a lado</div><div class="cmp">${[ini, ult].map(a => `<div class="photo" style="--c:var(--lila)"><div class="pic">${a.foto ? `<img class="real" src="${a.foto}" alt="">` : MS.pollita('hola')}</div><h4>${esc(a.titulo)}</h4></div>`).join('')}</div>
  <table class="tbl" style="margin-top:8px"><tbody>${['cintura', 'cadera', 'muslo', 'brazo'].map(k => { const a = +ini.med?.[k], b = +ult.med?.[k]; return a && b ? `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td><td class="n">${a} → ${b} cm</td><td class="n" style="color:var(--ok)">${b < a ? '−' + nf(a - b) + ' cm' : b > a ? '+' + nf(b - a) : '='}</td></tr>` : ''; }).join('')}</tbody></table></div>` : ''}
  <div class="card dots sil" style="--c:var(--lila)"><span class="tape" style="--t:#ff9fbd"></span><img class="st" src="img/sparkles.png" alt="" style="--s:34px;right:8px;top:4px;rotate:14deg">
@@ -774,7 +774,7 @@ function settingsSheet() {
 /* ================= Primer inicio ================= */
 let ob = 0, obD = {};
 const OBN = 7;
-function onboarding() { ob = 0; obD = {nombre: S.perfil.nombre, estatura: S.perfil.estatura, edad: S.perfil.edad, peso: S.perfil.peso, metaI: S.perfil.metaI, metaF: S.perfil.metaF, med: {}, foto: null, piernas: true}; $('#onb').classList.add('on'); obRender(); }
+function onboarding() { ob = 0; const P = S.onb ? S.perfil : {}; obD = {nombre: S.perfil.nombre, estatura: P.estatura || '', edad: P.edad || '', peso: P.peso || '', metaI: P.metaI || '', metaF: P.metaF || '', med: {}, foto: null, piernas: true}; $('#onb').classList.add('on'); obRender(); }
 const bodyMap = `<svg viewBox="0 0 120 230" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd9e4"/><stop offset="1" stop-color="#f7bfd0"/></linearGradient></defs>
  <circle cx="60" cy="24" r="17" fill="url(#bm)" stroke="#4a2c3f" stroke-width="2.5"/><path d="M44 18q16-18 32 0-4-10-16-10t-16 10z" fill="#6b4a55"/>
  <path d="M40 46q20-8 40 0l6 40q-4 16 2 30l-8 4q-2 50-6 98h-12l-2-70-2 70H46q-4-48-6-98l-8-4q6-14 2-30z" fill="url(#bm)" stroke="#4a2c3f" stroke-width="2.5" stroke-linejoin="round"/>
@@ -830,7 +830,7 @@ function readPhoto(file, mx = 900) {
  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const sc = Math.min(1, mx / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * sc | 0; c.height = img.height * sc | 0; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); res(c.toDataURL('image/jpeg', .82)); }; img.onerror = rej; img.src = URL.createObjectURL(file); });
 }
 function paginaSheet() {
- const ult = S.album[S.album.length - 1]?.med || {}, first = !S.album.length;
+ const ini0 = S.album[0], vacia = ini0 && !ini0.foto && !Object.keys(ini0.med || {}).length, first = !S.album.length || vacia, ult = vacia ? {} : S.album[S.album.length - 1]?.med || {};
  let foto = null;
  sheet(`${X}<div class="phd" style="grid-template-columns:62px minmax(0,1fr)">${MS.pollita('foto')}<div><h2>${first ? 'Página de inicio' : 'Página de ' + MESES[new Date().getMonth()]}</h2><p>Foto y medidas del mes, para tu álbum.</p></div></div>
  <div class="scroll"><div class="photo-in" style="margin-top:10px"><div class="frame"><div id="pgPic">${MS.pollita('foto')}</div></div>
@@ -842,7 +842,7 @@ function paginaSheet() {
  A.pgSave = () => { const med = {}; ['cintura', 'cadera', 'muslo', 'brazo'].forEach(k => { const x = +String($('#pg-' + k).value).replace(',', '.'); if (x) med[k] = x; }); const peso = +String($('#pg-peso').value).replace(',', '.') || null;
   const mes = dkey().slice(0, 7); const pag = {mes, titulo: (first ? 'Inicio · ' : '') + MESES[new Date().getMonth()][0].toUpperCase() + MESES[new Date().getMonth()].slice(1) + ' ' + new Date().getFullYear(), foto, med, peso};
   if (first) pag.titulo = 'Inicio · ' + MESES[new Date().getMonth()];
-  S.album.push(pag); if (peso) S.perfil.peso = peso; save(); closeSheet(); renderProgreso(); enter($('#v-progreso')); confetti(innerWidth / 2, innerHeight / 2, 60, true); sfx('chime'); toast('¡Nueva página en tu álbum! Mira lo lejos que vas ♡'); };
+  if (vacia) { pag.peso = peso || ini0.peso; S.album[0] = pag; } else S.album.push(pag); if (peso) S.perfil.peso = peso; save(); closeSheet(); renderProgreso(); enter($('#v-progreso')); confetti(innerWidth / 2, innerHeight / 2, 60, true); sfx('chime'); toast('¡Nueva página en tu álbum! Mira lo lejos que vas ♡'); };
 }
 function chequeoSheet() {
  const c = {dolor: 0, pesadez: 0, antojos: 0, energia: 5, sueno: 5};
