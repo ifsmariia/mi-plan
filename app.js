@@ -932,7 +932,7 @@ async function ask(q) {
  const fin = h => { ty.innerHTML = '<b>Pipa:</b> ' + h; sfx('chime'); $('#chat').scrollTop = 1e6; if (G) G.fromTo(ty, {scale: .94}, {scale: 1, duration: .5, ease: 'elastic.out(1,.5)'}); };
  if (!S.ia.url) { setTimeout(() => fin(pipaReply(q) + '<p class="small">(Respuesta de ejemplo: conecta la IA en Ajustes para respuestas completas.)</p>'), 800); return; }
  try {
-  const buscar = S.ia.buscar || /viral|tiktok|instagram|youtube|tendencia|busca|internet|link|http/i.test(q);
+  const buscar = S.ia.buscar || /viral|tiktok|instagram|youtube|tendencia|busca|internet|link|http|tienda|precio|cu[aá]nto cuesta|d1|barab|[eé]xito|carulla|ol[ií]mpica|jumbo|rappi|mercado|super|producto|marca|comprar|oferta|promo/i.test(q);
   const r = await iaPost('/chat', {mensajes: S.chatH.slice(-12), contexto: contexto(), modo: buscar ? 'viral' : 'normal'});
   S.chatH.push({rol: 'pipa', texto: r.texto}); S.chatH = S.chatH.slice(-30); save();
   fin(md(r.texto) + (r.fuentes?.length ? `<div class="src">Fuentes: ${r.fuentes.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo || 'link')}</a>`).join(' · ')}</div>` : ''));
