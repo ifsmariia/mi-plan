@@ -20,7 +20,7 @@ const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 /* ================= Estado y guardado ================= */
 const DEF = () => ({
  v: 1, onb: false,
- perfil: {nombre: '', estatura: 166, edad: 19, peso: 110, metaI: 80, fechaI: '2027-12', metaF: 70, piernas: true, noFrutas: []},
+ perfil: {nombre: '', estatura: 160, edad: 25, peso: 70, metaI: 65, fechaI: '2027-12', metaF: 60, piernas: true, noFrutas: []},
  metas: {desc: 2100, casa: 2300, gym: 2500, u: 2300}, prot: 110,
  day: '', tipo: null, desdeU: false, acts: null, plan: null, eaten: {}, extras: [], water: 0, pasos: 0, supTom: {}, dulces: 0, compVisto: false,
  pantry: Object.fromEntries(Object.keys(D.I).map(k => [k, D.NO.includes(k) ? 'no' : D.POCO.includes(k) ? 'poco' : 'hay'])),
@@ -158,8 +158,8 @@ const release = () => { if (pressed && G) G.to(pressed, {scale: 1, duration: .55
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, release, {passive: true}));
 
 /* ================= Cálculos del plan ================= */
-const W = () => S.perfil.peso || 110;
-const BASE = () => Math.round((10 * W() + 6.25 * (S.perfil.estatura || 166) - 5 * (S.perfil.edad || 19) - 161) * 1.2);
+const W = () => S.perfil.peso || 70;
+const BASE = () => Math.round((10 * W() + 6.25 * (S.perfil.estatura || 160) - 5 * (S.perfil.edad || 25) - 161) * 1.2);
 const movK = (k, min) => Math.round((D.ACT[k][1] - 1) * W() * min / 60);
 const todayIdx = () => (new Date().getDay() + 6) % 7;
 const letraHoy = () => S.semana[todayIdx()];
@@ -814,7 +814,7 @@ function obRender() {
 function obCollect() {
  const v = id => $(id)?.value?.trim();
  if (ob === 0) obD.nombre = v('#oName') || '';
- if (ob === 1) Object.assign(obD, {estatura: +v('#oEst') || 166, edad: +v('#oEdad') || 19, peso: +String(v('#oPeso')).replace(',', '.') || 110, metaI: +String(v('#oMI')).replace(',', '.') || 80, metaF: +String(v('#oMF')).replace(',', '.') || 70});
+ if (ob === 1) Object.assign(obD, {estatura: +v('#oEst') || 160, edad: +v('#oEdad') || 25, peso: +String(v('#oPeso')).replace(',', '.') || 70, metaI: +String(v('#oMI')).replace(',', '.') || 65, metaF: +String(v('#oMF')).replace(',', '.') || 60});
  if (ob === 2) ['cintura', 'cadera', 'muslo', 'brazo'].forEach(k => { const x = +String(v('#om-' + k)).replace(',', '.'); if (x) obD.med[k] = x; });
  if (ob === 4) obD.piernas = $('#oPier')?.checked;
 }
