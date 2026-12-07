@@ -580,6 +580,8 @@ function renderProgreso() {
  ${!hayMes ? `<button class="newpic" data-a="nuevaPag"><img src="img/camera.png" alt="" class="die">${al.length ? `Agregar la página de ${MESES[new Date().getMonth()]}` : 'Agregar mi foto y medidas de inicio'}<span class="small">foto + medidas</span></button>` : ''}</div>
  ${ini && ult && ini !== ult ? `<div class="card grid" style="--c:var(--paper)"><span class="tape"></span><div class="lbl"><img src="img/sparkles.png" alt="">Lado a lado</div><div class="cmp">${[ini, ult].map(a => `<div class="photo" style="--c:var(--lila)"><div class="pic">${a.foto ? `<img class="real" src="${a.foto}" alt="">` : MS.pollita('hola')}</div><h4>${esc(a.titulo)}</h4></div>`).join('')}</div>
  <table class="tbl" style="margin-top:8px"><tbody>${['cintura', 'cadera', 'muslo', 'brazo'].map(k => { const a = +ini.med?.[k], b = +ult.med?.[k]; return a && b ? `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td><td class="n">${a} → ${b} cm</td><td class="n" style="color:var(--ok)">${b < a ? '−' + nf(a - b) + ' cm' : b > a ? '+' + nf(b - a) : '='}</td></tr>` : ''; }).join('')}</tbody></table></div>` : ''}
+ <div class="card dots sil" style="--c:var(--lila)"><span class="tape" style="--t:#ff9fbd"></span><img class="st" src="img/sparkles.png" alt="" style="--s:34px;right:8px;top:4px;rotate:14deg">
+ <div class="lbl"><img src="img/straight_ruler.png" alt="">Mi silueta</div><div id="silBox"></div></div>
  <div class="card lined" style="--c:var(--pink2)"><span class="tape"></span><div class="lbl"><img src="img/memo.png" alt="">Chequeo del domingo<span class="r small">2 minutos</span></div>
  <p class="small">Cintura y cadera con cinta métrica, dolor y pesadez de piernas, antojos, energía, sueño y el ayuno. Cada 4 semanas, todas las medidas y la foto del mes.</p>
  <button class="btn pri" data-a="chequeo" style="width:100%;margin-top:8px"><img src="img/pencil.png" alt="">Hacer mi chequeo</button>
@@ -595,7 +597,59 @@ function renderProgreso() {
  <p>Último peso: <b>${peso} kg</b>. Meta intermedia <b>${S.perfil.metaI} kg</b> para ${MESES[+S.perfil.fechaI.split('-')[1] - 1]} de ${S.perfil.fechaI.split('-')[0]} y meta final <b>${S.perfil.metaF} kg</b> para mantenerte siempre. La fecha es una guía, sin afán.</p>
  <p class="small" style="margin-top:4px">Fase ${fase}: la siguiente llega en ${nf(sigF)} kg. Sin báscula, cada 8 semanas revisamos la fase con tus medidas, fotos y fuerza.</p></div>
  <div class="card dots" style="--c:var(--lila)"><div class="lbl"><img src="img/trophy.png" alt="">Mis logros</div><div class="g g3" style="margin-top:6px;gap:5px">${logros.map(l => `<div class="logro ${l[2] ? '' : 'off'}"><img src="img/${l[0]}.png" alt="">${esc(l[1])}</div>`).join('')}</div></div>`;
- requestAnimationFrame(drawMed);
+ requestAnimationFrame(drawMed); drawSil();
+}
+/* ---------- silueta que cambia con las medidas ---------- */
+function silRegistros() {
+ const r = [...S.album.filter(a => a.med && Object.keys(a.med).length).map(a => ({f: a.mes + '-01', t: a.titulo, ...a.med})), ...S.chequeos.filter(c => c.cintura || c.cadera).map(c => ({f: c.fecha, t: 'Chequeo ' + c.fecha.slice(8) + ' ' + MESES[+c.fecha.slice(5, 7) - 1].slice(0, 3), cintura: c.cintura, cadera: c.cadera}))].sort((a, b) => a.f.localeCompare(b.f));
+ const out = []; let prev = {};
+ for (const x of r) { const m = {f: x.f, t: x.t}; for (const k of ['cintura', 'cadera', 'muslo', 'brazo']) m[k] = +x[k] || prev[k] || null; out.push(m); prev = m; }
+ return out;
+}
+const SIL_DEF = {cintura: 107, cadera: 128, muslo: 72, brazo: 40};
+function silPath(m) {
+ const g = k => +m[k] || SIL_DEF[k], wa = g('cintura') * .42, hi = g('cadera') * .44, th = g('muslo') * .3, br = g('brazo');
+ const sh = Math.max(36, hi * .7 + 2), bu = (wa + hi) / 2 * .92 + 4, kn = Math.max(16, th * .78), an = 10;
+ const L = [[8, 44], [9, 54], [sh * .55, 62], [sh, 74], [sh - 4, 92], [bu, 116], [wa, 156], [hi, 196], [hi - 2, 224], [Math.max(kn + 6, th + 6), 250], [kn + 4, 290], [an + 3, 330], [an + 4, 340], [4, 340], [3, 330], [3, 290], [2.5, 240], [0, 228]];
+ const pts = [...L.map(([x, y]) => [100 - x, y]), ...L.slice(0, -1).reverse().map(([x, y]) => [100 + x, y])];
+ // curva suave (Catmull-Rom → Bézier)
+ let d = `M${pts[0][0].toFixed(1)} ${pts[0][1]}`;
+ for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+  d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1]}`; }
+ const aw = br * .34, ax = sh - aw / 2 + 1;
+ return {body: d + 'Z', arm: `M${100 - ax} 80Q${100 - ax - 14} 140 ${100 - hi - aw / 2 - 2} 196`, armR: `M${100 + ax} 80Q${100 + ax + 14} 140 ${100 + hi + aw / 2 + 2} 196`, aw, y: {cintura: 156, cadera: 196, muslo: 248, brazo: 118}, x: {cintura: wa, cadera: hi, muslo: Math.max(kn + 6, th + 6), brazo: ax + aw / 2 + 4}};
+}
+function drawSil(idx) {
+ const box = $('#silBox'); if (!box) return;
+ const regs = silRegistros(), ej = !regs.length, list = ej ? [{t: 'Ejemplo', ...SIL_DEF}] : regs;
+ const i = idx ?? list.length - 1, ini = list[0], cur = list[i];
+ const P0 = silPath(ini);
+ const lab = k => { const a = +ini[k], b = +cur[k]; return a && b ? (b < a ? `<span class="dn">−${nf((a - b) * 10) / 10}</span>` : b > a ? `<span>+${nf((b - a) * 10) / 10}</span>` : '') : ''; };
+ const labs = ['brazo', 'cintura', 'cadera', 'muslo'].map(k => `<div class="sl" data-k="${k}"><small>${k[0].toUpperCase() + k.slice(1)}</small><b>${cur[k] ? nf(cur[k]) + ' cm' : '—'}</b>${lab(k)}</div>`).join('');
+ if (idx !== undefined && $('#sBody', box)) { $('.sillab', box).innerHTML = labs; const fb = $('.silfechas b', box); if (fb) fb.textContent = cur.t; }
+ else box.innerHTML = `<div class="silwrap"><svg viewBox="0 0 200 350" class="silsvg" aria-label="Silueta con tus medidas">
+  <defs><linearGradient id="silG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3e2"/><stop offset=".6" stop-color="#f4a7bf"/><stop offset="1" stop-color="#d98fc8"/></linearGradient>
+  <pattern id="silD" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#fff" opacity=".55"/></pattern></defs>
+  
+  <g class="cur"><path id="sArmLo" fill="none" stroke="#4a2c3f" stroke-linecap="round"/><path id="sArmRo" fill="none" stroke="#4a2c3f" stroke-linecap="round"/><path id="sArmL" fill="none" stroke="#f7b8cc" stroke-linecap="round"/><path id="sArmR" fill="none" stroke="#f7b8cc" stroke-linecap="round"/>
+  <path id="sBody" fill="url(#silG)" stroke="#4a2c3f" stroke-width="2.6" stroke-linejoin="round"/><path id="sBody2" fill="url(#silD)"/></g>
+  ${ej ? "" : `<path d="${P0.body}" fill="none" stroke="#7a5fb8" stroke-width="1.8" stroke-dasharray="4 4" opacity=".85"/>`}
+  <circle cx="100" cy="26" r="19" fill="#ffd9e4" stroke="#4a2c3f" stroke-width="2.6"/><path d="M80 24q2-22 20-22t20 22q-6-10-20-11-14 1-20 11z" fill="#6b4a55"/><circle cx="100" cy="4" r="7" fill="#6b4a55"/>
+  <path d="M90 2l-8-5v10zM110 2l8-5v10z" fill="#ff8fb3" stroke="#4a2c3f" stroke-width="1.5"/><circle cx="100" cy="2" r="3" fill="#ff8fb3" stroke="#4a2c3f" stroke-width="1.5"/>
+  <circle cx="93" cy="27" r="2" fill="#4a2c3f"/><circle cx="107" cy="27" r="2" fill="#4a2c3f"/><path d="M96 34q4 3 8 0" stroke="#4a2c3f" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="88" cy="32" r="3" fill="#ff8fb3" opacity=".6"/><circle cx="112" cy="32" r="3" fill="#ff8fb3" opacity=".6"/>
+  <g id="sLines" stroke="#b84d74" stroke-width="1.6" stroke-dasharray="3 3"></g></svg>
+  <div class="sillab">${labs}</div></div>
+  ${list.length > 1 ? `<input type="range" min="0" max="${list.length - 1}" value="${i}" step="1" data-a="silR" aria-label="Recorrer mis registros" class="silrange"><div class="silfechas"><span>${esc(ini.t)}</span><b>${esc(cur.t)}</b><span>${esc(list[list.length - 1].t)}</span></div>` : ''}
+  <p class="small" style="margin-top:6px">${ej ? 'Ejemplo: cuando guardes tus medidas de inicio, la silueta toma tus números reales.' : list.length === 1 ? 'Esta es tu silueta de inicio. Con cada chequeo y página del álbum se va transformando ♡' : 'La línea punteada es tu silueta de inicio. Mueve la barrita para ver cómo has cambiado ♡'} Dibujo proporcional a tus medidas, no es una foto.</p>`;
+ // animación: de la medida anterior (o del inicio) a la actual
+ const from = idx !== undefined && drawSil.last ? drawSil.last : ini, o = {}, keys = ['cintura', 'cadera', 'muslo', 'brazo'];
+ keys.forEach(k => o[k] = +from[k] || +ini[k] || SIL_DEF[k]);
+ const paint = () => { const p = silPath(o); $('#sBody')?.setAttribute('d', p.body); $('#sBody2')?.setAttribute('d', p.body); [['#sArmL', p.arm, 0], ['#sArmR', p.armR, 0], ['#sArmLo', p.arm, 5], ['#sArmRo', p.armR, 5]].forEach(([id, d, w]) => { const el = $(id); if (el) { el.setAttribute('d', d); el.setAttribute('stroke-width', p.aw + w); } });
+  const ln = $('#sLines'); if (ln) ln.innerHTML = keys.map(k => `<line x1="${100 + p.x[k]}" x2="196" y1="${p.y[k]}" y2="${p.y[k]}"/>`).join(''); };
+ const to = {}; keys.forEach(k => to[k] = +cur[k] || SIL_DEF[k]);
+ drawSil.last = {...to};
+ if (G) G.to(o, {...to, duration: 1.4, ease: 'elastic.out(1,.6)', onUpdate: paint}); else { Object.assign(o, to); }
+ paint();
 }
 let medRO;
 function drawMed() {
@@ -1105,6 +1159,7 @@ const INPUT = {
  pf: e => { const k = e.target.dataset.k, v = e.target.value; S.perfil[k] = ['nombre', 'fechaI'].includes(k) ? v : +String(v).replace(',', '.') || S.perfil[k]; save(); },
  meta: e => { S.metas[e.target.dataset.k] = Math.max(2000, +e.target.value || 2000); save(); },
  vol: e => { S.vol = +e.target.value; save(); },
+ silR: e => { drawSil(+e.target.value); sfx('tick'); },
  iaUrl: e => { S.ia.url = e.target.value.trim().replace(/\/+$/, ''); save(); },
  fiN: e => { if (FT) FT.items[+e.target.dataset.i].nombre = e.target.value; },
  mvol: e => { S.mvol = +e.target.value; Snd.mvol(); save(); },

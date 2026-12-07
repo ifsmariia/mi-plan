@@ -390,3 +390,13 @@ filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 
 .libre .pill{background:#fff;font-size:13.5px;min-height:36px;gap:4px}
 .opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;margin-top:8px;padding:10px;border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);box-shadow:3px 3px 0 var(--deep);color:var(--ink)}
 .opt img{width:40px}.opt b{display:block;font:600 16.5px var(--title)}.opt small{font-size:13px;opacity:.85}
+/* ===== silueta ===== */
+.silwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px;align-items:center;margin-top:4px}
+.silsvg{width:100%;max-height:330px;overflow:visible;filter:drop-shadow(3px 4px 0 #4a2c3f22)}
+.sillab{display:grid;gap:7px}
+.sl{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:5px 9px;box-shadow:2px 2px 0 var(--deep);rotate:-1deg;color:var(--ink)}
+.sl:nth-child(2n){rotate:1.2deg}
+.sl small{display:block;font:400 11px Bungee;color:var(--deep)}.sl b{font:400 21px/1.1 'Abril Fatface',serif}
+.sl span{margin-left:5px;font:700 12.5px var(--body);background:var(--peach);border-radius:6px;padding:1px 5px}.sl span.dn{background:var(--mint)}
+.silrange{width:100%;margin-top:8px;accent-color:#b84d74}
+.silfechas{display:flex;justify-content:space-between;gap:6px;font-size:12px}.silfechas b{font:600 14px var(--title);color:var(--deep)}
