@@ -1,0 +1,23 @@
+{
+  "name": "Mi plan",
+  "short_name": "Mi plan",
+  "description": "Comer rico, sentirte divina y ver tu progreso, con Pipa.",
+  "lang": "es-CO",
+  "start_url": "./#hoy",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7d9e3",
+  "theme_color": "#f2a5bd",
+  "icons": [
+    {"src": "icons/icon-96.png", "sizes": "96x96", "type": "image/png"},
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Foto de mi comida", "url": "./?foto=1#hoy", "icons": [{"src": "img/camera.png", "sizes": "256x256"}]},
+    {"name": "Tengo antojo", "url": "./#antojos", "icons": [{"src": "img/shortcake.png", "sizes": "256x256"}]}
+  ],
+  "share_target": {"action": "./", "method": "GET", "params": {"title": "titulo", "text": "texto", "url": "link"}}
+}
